@@ -1,0 +1,1069 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>호만 전이 궤도 시뮬레이션</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    body { font-family: 'Pretendard', sans-serif; }
+    input[type=range] {
+      -webkit-appearance: none;
+      background: transparent;
+    }
+    input[type=range]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      height: 16px;
+      width: 16px;
+      border-radius: 50%;
+      background: currentColor;
+      cursor: pointer;
+      margin-top: -6px;
+    }
+    input[type=range]::-webkit-slider-runnable-track {
+      width: 100%;
+      height: 4px;
+      cursor: pointer;
+      background: #475569;
+      border-radius: 2px;
+    }
+    .accent-blue-500 { color: #3b82f6; }
+    .accent-red-500 { color: #ef4444; }
+    .accent-green-500 { color: #22c55e; }
+    
+    /* 스크롤바 커스텀 */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #1e293b;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #475569;
+      border-radius: 3px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #64748b;
+    }
+  </style>
+</head>
+<body class="bg-slate-900 text-slate-200 h-screen overflow-hidden flex flex-col md:flex-row">
+
+  <!-- 사이드바 (설정 및 결과) -->
+  <div class="w-full md:w-[420px] bg-slate-800 p-6 flex flex-col gap-6 overflow-y-auto border-r border-slate-700 shadow-xl z-20 h-1/2 md:h-full shrink-0">
+    <div class="flex justify-between items-center">
+      <div>
+        <h1 class="text-2xl font-bold flex items-center gap-2 text-white">
+          <i data-lucide="rocket" class="text-orange-500"></i>
+          호만 전이 궤도
+        </h1>
+        <p class="text-sm text-slate-400 mt-1">궤도 간 최소 에너지 이동 시뮬레이션</p>
+      </div>
+      <!-- 공유 버튼 -->
+      <button id="open-share-btn" class="bg-slate-700/80 hover:bg-slate-600 text-slate-200 hover:text-white p-2.5 rounded-xl transition-all border border-slate-600 hover:border-slate-500 flex items-center justify-center cursor-pointer" title="공유하기 및 QR 코드">
+        <i data-lucide="share-2" class="w-5 h-5"></i>
+      </button>
+    </div>
+
+    <!-- 입력 및 컨트롤 섹션 -->
+    <div class="space-y-4">
+      <div class="bg-slate-700/50 p-4 rounded-xl space-y-4">
+        <div>
+          <label class="flex justify-between text-sm font-medium mb-1">
+            <span class="text-blue-400">출발 궤도 반지름 (r₁)</span>
+            <span id="r1-display">1.00 AU</span>
+          </label>
+          <input type="range" id="r1-input" min="0.1" max="10" step="0.01" value="1" class="w-full accent-blue-500 relative z-10" />
+          <div class="relative w-full h-4 mt-0.5 text-[10px] text-slate-400 select-none">
+            <div class="absolute flex flex-col items-center -translate-x-1/2 cursor-pointer hover:text-white transition-colors" style="left: 2.93%" onclick="window.setPlanet('r1', 0.39)"><div class="h-1.5 w-px bg-slate-500/80 mb-0.5 pointer-events-none"></div><span class="scale-75 origin-top whitespace-nowrap font-bold">수</span></div>
+            <div class="absolute flex flex-col items-center -translate-x-1/2 cursor-pointer hover:text-white transition-colors" style="left: 6.26%" onclick="window.setPlanet('r1', 0.72)"><div class="h-1.5 w-px bg-slate-500/80 mb-0.5 pointer-events-none"></div><span class="scale-75 origin-top whitespace-nowrap font-bold">금</span></div>
+            <div class="absolute flex flex-col items-center -translate-x-1/2 text-blue-400 cursor-pointer hover:text-blue-300 transition-colors" style="left: 9.09%" onclick="window.setPlanet('r1', 1.00)"><div class="h-1.5 w-px bg-blue-500/80 mb-0.5 pointer-events-none"></div><span class="scale-75 origin-top whitespace-nowrap font-bold">지</span></div>
+            <div class="absolute flex flex-col items-center -translate-x-1/2 text-red-400 cursor-pointer hover:text-red-300 transition-colors" style="left: 14.34%" onclick="window.setPlanet('r1', 1.52)"><div class="h-1.5 w-px bg-red-500/80 mb-0.5 pointer-events-none"></div><span class="scale-75 origin-top whitespace-nowrap font-bold">화</span></div>
+            <div class="absolute flex flex-col items-center -translate-x-1/2 text-orange-300 cursor-pointer hover:text-orange-200 transition-colors" style="left: 51.52%" onclick="window.setPlanet('r1', 5.20)"><div class="h-1.5 w-px bg-orange-400/80 mb-0.5 pointer-events-none"></div><span class="scale-75 origin-top whitespace-nowrap font-bold">목</span></div>
+            <div class="absolute flex flex-col items-center -translate-x-1/2 text-yellow-200 cursor-pointer hover:text-yellow-100 transition-colors" style="left: 95.76%" onclick="window.setPlanet('r1', 9.58)"><div class="h-1.5 w-px bg-yellow-300/80 mb-0.5 pointer-events-none"></div><span class="scale-75 origin-top whitespace-nowrap font-bold">토</span></div>
+          </div>
+        </div>
+        
+        <div>
+          <label class="flex justify-between text-sm font-medium mb-1">
+            <span class="text-red-400">목표 궤도 반지름 (r₂)</span>
+            <span id="r2-display">1.52 AU</span>
+          </label>
+          <input type="range" id="r2-input" min="0.1" max="10" step="0.01" value="1.52" class="w-full accent-red-500 relative z-10" />
+          <div class="relative w-full h-4 mt-0.5 text-[10px] text-slate-400 select-none">
+            <div class="absolute flex flex-col items-center -translate-x-1/2 cursor-pointer hover:text-white transition-colors" style="left: 2.93%" onclick="window.setPlanet('r2', 0.39)"><div class="h-1.5 w-px bg-slate-500/80 mb-0.5 pointer-events-none"></div><span class="scale-75 origin-top whitespace-nowrap font-bold">수</span></div>
+            <div class="absolute flex flex-col items-center -translate-x-1/2 cursor-pointer hover:text-white transition-colors" style="left: 6.26%" onclick="window.setPlanet('r2', 0.72)"><div class="h-1.5 w-px bg-slate-500/80 mb-0.5 pointer-events-none"></div><span class="scale-75 origin-top whitespace-nowrap font-bold">금</span></div>
+            <div class="absolute flex flex-col items-center -translate-x-1/2 text-blue-400 cursor-pointer hover:text-blue-300 transition-colors" style="left: 9.09%" onclick="window.setPlanet('r2', 1.00)"><div class="h-1.5 w-px bg-blue-500/80 mb-0.5 pointer-events-none"></div><span class="scale-75 origin-top whitespace-nowrap font-bold">지</span></div>
+            <div class="absolute flex flex-col items-center -translate-x-1/2 text-red-400 cursor-pointer hover:text-red-300 transition-colors" style="left: 14.34%" onclick="window.setPlanet('r2', 1.52)"><div class="h-1.5 w-px bg-red-500/80 mb-0.5 pointer-events-none"></div><span class="scale-75 origin-top whitespace-nowrap font-bold">화</span></div>
+            <div class="absolute flex flex-col items-center -translate-x-1/2 text-orange-300 cursor-pointer hover:text-orange-200 transition-colors" style="left: 51.52%" onclick="window.setPlanet('r2', 5.20)"><div class="h-1.5 w-px bg-orange-400/80 mb-0.5 pointer-events-none"></div><span class="scale-75 origin-top whitespace-nowrap font-bold">목</span></div>
+            <div class="absolute flex flex-col items-center -translate-x-1/2 text-yellow-200 cursor-pointer hover:text-yellow-100 transition-colors" style="left: 95.76%" onclick="window.setPlanet('r2', 9.58)"><div class="h-1.5 w-px bg-yellow-300/80 mb-0.5 pointer-events-none"></div><span class="scale-75 origin-top whitespace-nowrap font-bold">토</span></div>
+          </div>
+        </div>
+
+        <div>
+          <label class="flex justify-between text-sm font-medium mb-1">
+            <span class="text-green-400">목표 행성 초기 각도 (θ)</span>
+            <span id="angle-display">44.3°</span>
+          </label>
+          <input type="range" id="angle-input" min="0" max="360" step="0.1" value="44.3" class="w-full accent-green-500" />
+          <div class="text-xs text-slate-400 mt-1 flex justify-between items-center">
+            <span>추천 (Hohmann Window):</span>
+            <button id="apply-ideal-angle" class="text-green-400 hover:text-green-300 underline cursor-pointer">
+              <span id="ideal-angle-display">44.3</span>° 적용
+            </button>
+          </div>
+        </div>
+
+        <!-- 설정 복원 버튼 -->
+        <div class="border-t border-slate-600/40 pt-3 flex justify-end">
+          <button id="restore-defaults-btn" class="text-xs bg-slate-700/80 hover:bg-slate-600 hover:text-white text-slate-300 px-3 py-1.5 rounded-lg border border-slate-600/60 transition-all flex items-center gap-1.5 cursor-pointer">
+            <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5"></i>
+            <span>설정 기본값 복원</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 결과값 출력 섹션 -->
+    <div class="space-y-3">
+      <h2 class="text-lg font-semibold border-b border-slate-700 pb-2">계산 결과</h2>
+      
+      <div class="grid grid-cols-2 gap-3">
+        <div class="bg-slate-700/30 p-3 rounded-lg">
+          <div class="text-xs text-slate-400 mb-1">1차 충격연소 (Δv₁)</div>
+          <div class="text-lg font-mono font-medium"><span id="dv1-display">0.000</span> <span class="text-xs">km/s</span></div>
+        </div>
+        <div class="bg-slate-700/30 p-3 rounded-lg">
+          <div class="text-xs text-slate-400 mb-1">2차 충격연소 (Δv₂)</div>
+          <div class="text-lg font-mono font-medium"><span id="dv2-display">0.000</span> <span class="text-xs">km/s</span></div>
+        </div>
+        <div class="bg-slate-700/50 p-3 rounded-lg col-span-2 border border-slate-600">
+          <div class="text-xs text-slate-400 mb-1">총 필요 속도 증분 (Total Δv)</div>
+          <div class="text-2xl font-mono font-bold text-orange-400"><span id="total-dv-display">0.000</span> <span class="text-sm text-slate-300">km/s</span></div>
+        </div>
+        <div class="bg-slate-700/30 p-3 rounded-lg col-span-2">
+          <div class="text-xs text-slate-400 mb-1">편도 전이 시간 (t_H)</div>
+          <div class="text-xl font-mono font-medium text-blue-300">
+            <span id="time-display">0</span> <span class="text-sm text-slate-300">일 (Days)</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 도착 여부 예측 UI -->
+    <div id="status-box" class="p-4 rounded-xl border transition-colors mb-2">
+      <div class="flex items-center gap-3">
+        <div id="status-icon"></div>
+        <div>
+          <div id="status-title" class="font-bold text-sm"></div>
+          <div id="status-desc" class="text-xs opacity-70 mt-0.5"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 시뮬레이션 클라우드 누적 기록 테이블 -->
+    <div class="border-t border-slate-700 pt-4 space-y-3 pb-6">
+      <div class="flex justify-between items-center">
+        <h2 class="text-sm font-semibold flex items-center gap-1.5 text-blue-400">
+          <i data-lucide="cloud" class="w-4 h-4"></i>
+          클라우드 실행 기록
+        </h2>
+        <div class="flex gap-2">
+          <button id="export-csv-btn" class="text-[10px] bg-green-600/80 hover:bg-green-500 text-white px-2 py-1.5 rounded-md transition-colors flex items-center gap-1 cursor-pointer shadow-sm">
+            <i data-lucide="file-spreadsheet" class="w-3 h-3"></i> Google 시트 연동
+          </button>
+          <button id="clear-records-btn" class="text-[10px] bg-rose-600/80 hover:bg-rose-500 text-white px-2 py-1.5 rounded-md transition-colors cursor-pointer shadow-sm">
+            초기화
+          </button>
+        </div>
+      </div>
+      
+      <div class="bg-slate-900/50 rounded-lg border border-slate-700 max-h-48 overflow-auto text-xs relative shadow-inner">
+        <table class="w-full text-left whitespace-nowrap min-w-[360px]">
+          <thead class="bg-slate-800/90 sticky top-0 border-b border-slate-700 z-10 text-slate-400 backdrop-blur-sm">
+            <tr>
+              <th class="p-2.5 font-medium font-mono text-[10px]">r₁ → r₂ (AU)</th>
+              <th class="p-2.5 font-medium font-mono text-[10px]">각도</th>
+              <th class="p-2.5 font-medium font-mono text-[10px]">Δv₁</th>
+              <th class="p-2.5 font-medium font-mono text-[10px]">Δv₂</th>
+              <th class="p-2.5 font-medium font-mono text-[10px]">Total Δv</th>
+              <th class="p-2.5 font-medium font-mono text-[10px]">시간(일)</th>
+            </tr>
+          </thead>
+          <tbody id="records-tbody" class="divide-y divide-slate-700/50">
+            <tr><td colspan="6" class="p-4 text-center text-slate-500">로딩 중...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- 델타-v 그래프 섹션 추가 -->
+    <div class="border-t border-slate-700 pt-4 space-y-3 pb-6">
+      <div class="flex justify-between items-center">
+        <h2 class="text-sm font-semibold flex items-center gap-1.5 text-orange-400">
+          <i data-lucide="line-chart" class="w-4 h-4"></i>
+          목표 궤도별 요구 속도 증분 (Total Δv)
+        </h2>
+      </div>
+      <div class="bg-slate-900/50 rounded-lg border border-slate-700 p-2 shadow-inner h-52 relative">
+        <canvas id="dv-chart"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- 메인 캔버스 영역 -->
+  <div class="flex-1 relative flex flex-col items-center justify-center bg-slate-950 h-1/2 md:h-full">
+    
+    <!-- 캔버스 컨테이너 -->
+    <div class="w-full h-full relative" id="canvas-container">
+      <canvas id="simulation-canvas" class="absolute inset-0 w-full h-full"></canvas>
+    </div>
+
+    <!-- 애니메이션 컨트롤 박스 (하단으로 이동) -->
+    <div class="absolute bottom-6 md:bottom-10 left-1/2 -translate-x-1/2 bg-slate-800/80 backdrop-blur-md px-4 md:px-6 py-3 md:py-4 rounded-full border border-slate-700 shadow-2xl flex items-center gap-4 md:gap-6 z-10 w-[90%] md:w-auto justify-center">
+      <button id="play-btn" class="p-3 rounded-full flex items-center justify-center transition-all bg-blue-600 hover:bg-blue-500 cursor-pointer shadow-lg hover:shadow-blue-500/50">
+        <!-- Play SVG -->
+        <svg id="icon-play" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="ml-1"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
+        <!-- Pause SVG -->
+        <svg id="icon-pause" style="display: none;" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="4" width="4" height="16"></rect><rect x="14" y="4" width="4" height="16"></rect></svg>
+      </button>
+      
+      <button id="reset-btn" class="p-2 text-slate-400 hover:text-white transition-colors cursor-pointer" title="재생 진행 상태 초기화">
+        <i data-lucide="rotate-ccw" class="w-5 h-5"></i>
+      </button>
+
+      <div class="w-32 md:w-48 bg-slate-700 h-2 rounded-full overflow-hidden">
+        <div id="progress-bar" class="bg-gradient-to-r from-blue-500 to-orange-500 h-full transition-all duration-75" style="width: 0%"></div>
+      </div>
+      
+      <div class="font-mono text-xs md:text-sm w-24 text-right">
+        <span id="current-time">0</span> / <span id="total-time">0</span> 일
+      </div>
+    </div>
+  </div>
+
+  <!-- 공유 및 QR 코드 팝업 모달 -->
+  <div id="share-modal" class="fixed inset-0 bg-slate-950/85 backdrop-blur-sm flex items-center justify-center z-50 hidden transition-opacity duration-300">
+    <div class="bg-slate-850 border border-slate-700 rounded-2xl p-6 max-w-sm w-full mx-4 shadow-2xl relative">
+      <button id="close-share-btn" class="absolute top-4 right-4 text-slate-400 hover:text-white cursor-pointer">
+        <i data-lucide="x" class="w-5 h-5"></i>
+      </button>
+      
+      <h3 class="text-lg font-bold text-white flex items-center gap-2 mb-2">
+        <i data-lucide="share-2" class="text-blue-500"></i>
+        현재 시뮬레이션 공유
+      </h3>
+      <p class="text-xs text-slate-400 mb-5 leading-relaxed">
+        현재 설정하신 출발/목표 반지름 및 위상각 데이터를 간편하게 링크나 QR코드로 전송해보세요.
+      </p>
+      
+      <!-- QR 코드 영역 -->
+      <div class="flex flex-col items-center justify-center bg-white p-4 rounded-xl mb-5 w-44 h-44 mx-auto shadow-inner border border-slate-200">
+        <img id="qr-code-img" src="" alt="공유용 QR 코드" class="w-full h-full object-contain">
+      </div>
+      
+      <!-- 링크 복사 인터페이스 -->
+      <div class="flex gap-2 items-center bg-slate-900 p-2 rounded-xl border border-slate-700 mb-3">
+        <input type="text" id="share-url-input" readonly class="bg-transparent text-xs text-slate-300 w-full focus:outline-none px-2 select-all" />
+        <button id="copy-link-btn" class="bg-blue-600 hover:bg-blue-500 text-white text-xs px-3 py-2 rounded-lg font-medium flex items-center gap-1.5 shrink-0 transition-all cursor-pointer">
+          <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+          <span>복사</span>
+        </button>
+      </div>
+      
+      <div id="copy-status" class="text-xs text-emerald-400 text-center font-medium min-h-[1.25rem] opacity-0 transition-opacity duration-200">
+        링크가 클립보드에 성공적으로 복사되었습니다!
+      </div>
+    </div>
+  </div>
+
+  <!-- 토스트 알림 메시지 UI -->
+  <div id="toast-container" class="fixed bottom-6 right-6 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <script type="module">
+    // Firebase Cloud 연동 및 ES Module 처리
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, collection, addDoc, onSnapshot, deleteDoc, getDocs } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    // 아이콘 초기화
+    lucide.createIcons();
+
+    // 물리 상수
+    const AU = 149597870.7; // 1 AU (km)
+    const MU = 1.32712440018e11; // 태양 표준 중력 변수 (km^3/s^2)
+
+    // 최초 설정 기본값 상수로 선언
+    const DEFAULT_R1 = 1.00;
+    const DEFAULT_R2 = 1.52;
+    const DEFAULT_ANGLE = 44.3;
+
+    // 상태 관리
+    let state = {
+      r1_au: DEFAULT_R1,
+      r2_au: DEFAULT_R2,
+      targetAngleDeg: DEFAULT_ANGLE,
+      playing: false,
+      progress: 0,
+      calc: {}
+    };
+
+    let animationFrameId;
+    let previousTime;
+
+    // DOM 요소 캐싱
+    const els = {
+      r1Input: document.getElementById('r1-input'),
+      r2Input: document.getElementById('r2-input'),
+      angleInput: document.getElementById('angle-input'),
+      r1Display: document.getElementById('r1-display'),
+      r2Display: document.getElementById('r2-display'),
+      angleDisplay: document.getElementById('angle-display'),
+      applyIdealAngle: document.getElementById('apply-ideal-angle'),
+      idealAngleDisplay: document.getElementById('ideal-angle-display'),
+      restoreDefaultsBtn: document.getElementById('restore-defaults-btn'),
+      dv1Display: document.getElementById('dv1-display'),
+      dv2Display: document.getElementById('dv2-display'),
+      totalDvDisplay: document.getElementById('total-dv-display'),
+      timeDisplay: document.getElementById('time-display'),
+      statusBox: document.getElementById('status-box'),
+      statusIcon: document.getElementById('status-icon'),
+      statusTitle: document.getElementById('status-title'),
+      statusDesc: document.getElementById('status-desc'),
+      playBtn: document.getElementById('play-btn'),
+      iconPlay: document.getElementById('icon-play'),
+      iconPause: document.getElementById('icon-pause'),
+      resetBtn: document.getElementById('reset-btn'),
+      progressBar: document.getElementById('progress-bar'),
+      currentTime: document.getElementById('current-time'),
+      totalTime: document.getElementById('total-time'),
+      canvas: document.getElementById('simulation-canvas'),
+      container: document.getElementById('canvas-container'),
+      
+      openShareBtn: document.getElementById('open-share-btn'),
+      closeShareBtn: document.getElementById('close-share-btn'),
+      shareModal: document.getElementById('share-modal'),
+      qrCodeImg: document.getElementById('qr-code-img'),
+      shareUrlInput: document.getElementById('share-url-input'),
+      copyLinkBtn: document.getElementById('copy-link-btn'),
+      copyStatus: document.getElementById('copy-status'),
+
+      // 클라우드 기록 연동 DOM
+      exportCsvBtn: document.getElementById('export-csv-btn'),
+      clearRecordsBtn: document.getElementById('clear-records-btn'),
+      recordsTbody: document.getElementById('records-tbody'),
+
+      // 차트 캔버스 DOM
+      dvChartCanvas: document.getElementById('dv-chart')
+    };
+
+    // Firebase Init
+    let auth, db, currentUser;
+    let localRecords = []; // Fallback 배열
+    window.currentRecords = []; // CSV 내보내기용 글로벌
+
+    const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+    try {
+      if (typeof __firebase_config !== 'undefined') {
+        const firebaseConfig = JSON.parse(__firebase_config);
+        const app = initializeApp(firebaseConfig);
+        auth = getAuth(app);
+        db = getFirestore(app);
+        
+        const initAuth = async () => {
+          if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+            await signInWithCustomToken(auth, __initial_auth_token);
+          } else {
+            await signInAnonymously(auth);
+          }
+        };
+        initAuth();
+        
+        onAuthStateChanged(auth, (user) => {
+          currentUser = user;
+          if (user) {
+            setupFirestoreListener();
+          }
+        });
+      } else {
+        renderTable(localRecords); // 로컬 환경 폴백
+      }
+    } catch (e) {
+      console.warn("Firebase setup warning, using local memory.", e);
+      renderTable(localRecords);
+    }
+
+    // 전역 스코프에 행성 궤도값 세팅 함수 바인딩 (HTML에서 직접 호출)
+    window.setPlanet = (target, auValue) => {
+      if (target === 'r1') {
+        state.r1_au = auValue;
+        els.r1Input.value = auValue;
+      } else if (target === 'r2') {
+        state.r2_au = auValue;
+        els.r2Input.value = auValue;
+      }
+      handleStateChange();
+    };
+
+    // Firestore 데이터 실시간 감지
+    let unsub = null;
+    function setupFirestoreListener() {
+      if (!currentUser || !db) return;
+      const collRef = collection(db, 'artifacts', appId, 'users', currentUser.uid, 'sim_records');
+      unsub = onSnapshot(collRef, (snapshot) => {
+        let records = [];
+        snapshot.forEach(doc => {
+          records.push({ id: doc.id, ...doc.data() });
+        });
+        // JS 메모리 상에서 최신순 정렬
+        records.sort((a, b) => b.timestamp - a.timestamp);
+        renderTable(records);
+      }, (error) => {
+        console.error("Firestore error:", error);
+      });
+    }
+
+    // 기록 테이블 렌더링
+    function renderTable(records) {
+      window.currentRecords = records;
+      const tbody = els.recordsTbody;
+      tbody.innerHTML = '';
+      
+      if (records.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6" class="p-6 text-center text-slate-500/80 leading-relaxed text-xs">기록이 없습니다.<br><span class="text-blue-400 font-medium">▶ 실행 버튼</span>을 누르면<br>클라우드에 누적됩니다.</td></tr>`;
+        return;
+      }
+      
+      records.forEach(rec => {
+        const tr = document.createElement('tr');
+        tr.className = "hover:bg-slate-800/80 transition-colors";
+        tr.innerHTML = `
+          <td class="p-2.5 font-mono text-slate-300 text-[11px]">${rec.r1.toFixed(2)}<span class="text-slate-500 mx-1">→</span>${rec.r2.toFixed(2)}</td>
+          <td class="p-2.5 font-mono text-emerald-400/90 text-[11px]">${rec.angle.toFixed(1)}°</td>
+          <td class="p-2.5 font-mono text-slate-300 text-[11px]">${rec.dv1.toFixed(3)}</td>
+          <td class="p-2.5 font-mono text-slate-300 text-[11px]">${rec.dv2.toFixed(3)}</td>
+          <td class="p-2.5 font-mono text-orange-400 font-bold text-[11px]">${rec.totalDv.toFixed(3)}</td>
+          <td class="p-2.5 font-mono text-blue-300 text-[11px]">${rec.tH_days.toFixed(1)}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    // 클라우드에 기록 저장
+    async function saveRecordToCloud() {
+      const record = {
+        r1: state.calc.r1 / AU,
+        r2: state.calc.r2 / AU,
+        angle: state.targetAngleDeg,
+        dv1: state.calc.dv1,
+        dv2: state.calc.dv2,
+        totalDv: state.calc.totalDv,
+        tH_days: state.calc.tH_days,
+        timestamp: Date.now()
+      };
+      
+      if (currentUser && db) {
+        try {
+          const collRef = collection(db, 'artifacts', appId, 'users', currentUser.uid, 'sim_records');
+          await addDoc(collRef, record);
+        } catch (e) {
+          console.error("Firestore write failed, using local memory.", e);
+          fallbackLocalSave(record);
+        }
+      } else {
+        fallbackLocalSave(record);
+      }
+    }
+
+    function fallbackLocalSave(record) {
+      record.id = Date.now().toString();
+      localRecords.unshift(record); // 최신을 맨 위로
+      renderTable(localRecords);
+    }
+
+    // Google 시트 연동 기능 (TSV 클립보드 복사 후 새 시트 열기)
+    function exportToGoogleSheets() {
+      const records = window.currentRecords || [];
+      if (records.length === 0) {
+        showToast("내보낼 기록이 없습니다. 시뮬레이션을 먼저 실행해주세요.", "error");
+        return;
+      }
+      
+      // TSV (Tab-Separated Values) 형식으로 변환하여 구글 시트 표 양식에 맞춤
+      let tsvContent = "출발 궤도(AU)\t목표 궤도(AU)\t초기 각도(°)\t1차 델타-v(km/s)\t2차 델타-v(km/s)\t총 델타-v(km/s)\t전이 시간(일)\t기록 시간\n";
+      
+      records.forEach(rec => {
+        const d = new Date(rec.timestamp);
+        const dateStr = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
+        
+        const row = [
+          rec.r1.toFixed(3),
+          rec.r2.toFixed(3),
+          rec.angle.toFixed(1),
+          rec.dv1.toFixed(3),
+          rec.dv2.toFixed(3),
+          rec.totalDv.toFixed(3),
+          rec.tH_days.toFixed(1),
+          dateStr
+        ];
+        tsvContent += row.join("\t") + "\n";
+      });
+      
+      // 임시 텍스트 영역을 만들어 클립보드에 복사
+      const tempInput = document.createElement('textarea');
+      tempInput.style.position = 'absolute';
+      tempInput.style.left = '-9999px';
+      tempInput.value = tsvContent;
+      document.body.appendChild(tempInput);
+      tempInput.select();
+      document.execCommand('copy');
+      document.body.removeChild(tempInput);
+
+      showToast("데이터 복사 완료! 새 시트의 [A1] 셀에 붙여넣기(Ctrl+V) 하세요.", "success");
+      
+      // 새 탭에서 구글 시트 생성 페이지 열기
+      setTimeout(() => {
+        window.open("https://docs.google.com/spreadsheets/create", "_blank");
+      }, 1500);
+    }
+
+    // 커스텀 토스트 알림 함수
+    function showToast(message, type = "success") {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      const bgColor = type === "success" ? "bg-emerald-600/90" : "bg-rose-600/90";
+      toast.className = `${bgColor} text-white px-4 py-3 rounded-xl shadow-lg border border-white/10 text-sm font-medium transform transition-all duration-300 translate-y-10 opacity-0 flex items-center gap-2`;
+      
+      toast.innerHTML = type === "success" 
+        ? `<i data-lucide="check-circle" class="w-4 h-4"></i> <span>${message}</span>`
+        : `<i data-lucide="alert-circle" class="w-4 h-4"></i> <span>${message}</span>`;
+        
+      container.appendChild(toast);
+      lucide.createIcons({ root: toast });
+
+      requestAnimationFrame(() => toast.classList.remove('translate-y-10', 'opacity-0'));
+
+      setTimeout(() => {
+        toast.classList.add('opacity-0', 'translate-y-2');
+        setTimeout(() => toast.remove(), 300);
+      }, 4000);
+    }
+
+    // URL 파라미터 파싱 및 적용
+    function loadParametersFromUrl() {
+      try {
+        const params = new URLSearchParams(window.location.search);
+        const r1 = parseFloat(params.get('r1'));
+        const r2 = parseFloat(params.get('r2'));
+        const angle = parseFloat(params.get('angle'));
+        
+        if (!isNaN(r1) && r1 >= 0.1 && r1 <= 10) {
+          state.r1_au = r1;
+          els.r1Input.value = r1;
+        }
+        if (!isNaN(r2) && r2 >= 0.1 && r2 <= 10) {
+          state.r2_au = r2;
+          els.r2Input.value = r2;
+        }
+        if (!isNaN(angle) && angle >= 0 && angle <= 360) {
+          state.targetAngleDeg = angle;
+          els.angleInput.value = angle;
+        }
+      } catch (e) {
+        console.warn("URL 파라미터를 읽을 수 없습니다. 기본값을 사용합니다.");
+      }
+    }
+
+    function getShareUrl() {
+      let baseUrl = "";
+      try {
+        // blob 환경(미리보기 샌드박스)이거나 로컬 파일(file://)인 경우 공유 도메인 템플릿 사용
+        if (window.location.origin === "null" || window.location.origin.includes("blob") || window.location.protocol === "file:") {
+          baseUrl = "https://your-hosted-domain.com/index.html"; 
+        } else {
+          baseUrl = window.location.origin + window.location.pathname;
+        }
+      } catch (e) {
+        baseUrl = "https://your-hosted-domain.com/index.html";
+      }
+      return `${baseUrl}?r1=${state.r1_au.toFixed(2)}&r2=${state.r2_au.toFixed(2)}&angle=${state.targetAngleDeg.toFixed(1)}`;
+    }
+
+    function updateUrlParameters() {
+      try {
+        const newUrl = getShareUrl();
+        window.history.replaceState({ path: newUrl }, '', newUrl);
+      } catch (e) {}
+    }
+
+    // Total Δv 계산 헬퍼 함수 (차트 렌더링용)
+    function calculateTotalDvForChart(r1_au, r2_au) {
+      if (Math.abs(r1_au - r2_au) < 0.001) return 0;
+      const r1 = r1_au * AU;
+      const r2 = r2_au * AU;
+      const v1 = Math.sqrt(MU / r1);
+      const v2 = Math.sqrt(MU / r2);
+      const a = (r1 + r2) / 2;
+      const vp = Math.sqrt(MU * (2 / Math.min(r1, r2) - 1 / a));
+      const va = Math.sqrt(MU * (2 / Math.max(r1, r2) - 1 / a));
+      if (r1 <= r2) {
+        return Math.abs(vp - v1) + Math.abs(v2 - va);
+      } else {
+        return Math.abs(v1 - va) + Math.abs(vp - v2);
+      }
+    }
+
+    // Chart.js 인스턴스 변수
+    let dvChartInstance = null;
+
+    // 그래프 렌더링/업데이트 함수
+    function updateChart() {
+      if (!els.dvChartCanvas) return;
+      const ctx = els.dvChartCanvas.getContext('2d');
+      const dataPoints = [];
+      
+      // r2를 0.1부터 10까지 0.1단위로 변화시키며 이론적 곡선 데이터 생성
+      for (let r2 = 0.1; r2 <= 10; r2 += 0.1) {
+        dataPoints.push({ x: r2, y: calculateTotalDvForChart(state.r1_au, r2) });
+      }
+
+      // 현재 사용자가 선택한 r2 지점
+      const currentPoint = [{ x: state.r2_au, y: state.calc.totalDv }];
+
+      if (dvChartInstance) {
+        dvChartInstance.data.datasets[0].data = dataPoints;
+        dvChartInstance.data.datasets[1].data = currentPoint;
+        dvChartInstance.update();
+      } else {
+        dvChartInstance = new Chart(ctx, {
+          type: 'scatter',
+          data: {
+            datasets: [
+              {
+                type: 'line',
+                label: '이론적 Total Δv',
+                data: dataPoints,
+                borderColor: '#3b82f6',
+                borderWidth: 2,
+                pointRadius: 0,
+                fill: false,
+                tension: 0.4
+              },
+              {
+                type: 'scatter',
+                label: '현재 목표 궤도',
+                data: currentPoint,
+                backgroundColor: '#f97316',
+                borderColor: '#ffffff',
+                borderWidth: 2,
+                pointRadius: 6,
+                pointHoverRadius: 8,
+                zIndex: 10
+              }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            interaction: { mode: 'index', intersect: false },
+            scales: {
+              x: {
+                type: 'linear',
+                title: { display: true, text: '목표 궤도 r₂ (AU)', color: '#94a3b8', font: { size: 10 } },
+                grid: { color: '#334155' },
+                ticks: { color: '#94a3b8', font: { size: 10 } }
+              },
+              y: {
+                title: { display: true, text: 'Total Δv (km/s)', color: '#94a3b8', font: { size: 10 } },
+                grid: { color: '#334155' },
+                ticks: { color: '#94a3b8', font: { size: 10 } },
+                beginAtZero: true
+              }
+            },
+            plugins: {
+              legend: { display: false },
+              tooltip: {
+                callbacks: {
+                  label: function(context) {
+                    return `r₂: ${context.parsed.x.toFixed(2)} AU, Δv: ${context.parsed.y.toFixed(3)} km/s`;
+                  }
+                }
+              }
+            }
+          }
+        });
+      }
+    }
+
+    function solveKepler(M, e) {
+      let E = M;
+      for (let i = 0; i < 10; i++) {
+        const f = E - e * Math.sin(E) - M;
+        const fPrime = 1 - e * Math.cos(E);
+        E = E - f / fPrime;
+      }
+      return E;
+    }
+
+    function updateCalculations() {
+      const r1 = state.r1_au * AU;
+      const r2 = state.r2_au * AU;
+
+      const v1 = Math.sqrt(MU / r1);
+      const v2 = Math.sqrt(MU / r2);
+
+      const a = (r1 + r2) / 2;
+      const e = Math.abs(r2 - r1) / (r1 + r2);
+      
+      const vp = Math.sqrt(MU * (2 / Math.min(r1, r2) - 1 / a));
+      const va = Math.sqrt(MU * (2 / Math.max(r1, r2) - 1 / a));
+
+      let dv1, dv2;
+      const isOutward = r1 <= r2;
+      
+      if (isOutward) {
+        dv1 = Math.abs(vp - v1);
+        dv2 = Math.abs(v2 - va);
+      } else {
+        dv1 = Math.abs(v1 - va);
+        dv2 = Math.abs(vp - v2);
+      }
+      const totalDv = dv1 + dv2;
+
+      const tH_s = Math.PI * Math.sqrt(Math.pow(a, 3) / MU);
+      const tH_days = tH_s / (24 * 3600);
+
+      const w1 = Math.sqrt(MU / Math.pow(r1, 3));
+      const w2 = Math.sqrt(MU / Math.pow(r2, 3));
+      
+      const deltaTheta2 = w2 * tH_s;
+      
+      let idealAngleRad = Math.PI - deltaTheta2;
+      while (idealAngleRad < 0) idealAngleRad += 2 * Math.PI;
+      idealAngleRad = idealAngleRad % (2 * Math.PI);
+      const idealAngleDeg = (idealAngleRad * 180) / Math.PI;
+
+      const targetFinalAngleRad = (state.targetAngleDeg * Math.PI / 180 + deltaTheta2) % (2 * Math.PI);
+      const angleDiff = Math.abs(targetFinalAngleRad - Math.PI);
+      const isSuccess = Math.min(angleDiff, 2 * Math.PI - angleDiff) < (3 * Math.PI / 180);
+
+      state.calc = {
+        r1, r2, v1, v2, a, e, vp, va,
+        dv1, dv2, totalDv, tH_s, tH_days,
+        w1, w2, isOutward, idealAngleDeg, isSuccess
+      };
+    }
+
+    function updateUI() {
+      els.r1Display.innerText = state.r1_au.toFixed(2) + ' AU';
+      els.r2Display.innerText = state.r2_au.toFixed(2) + ' AU';
+      els.angleDisplay.innerText = state.targetAngleDeg.toFixed(1) + '°';
+      
+      els.idealAngleDisplay.innerText = state.calc.idealAngleDeg.toFixed(1);
+      
+      els.dv1Display.innerText = state.calc.dv1.toFixed(3);
+      els.dv2Display.innerText = state.calc.dv2.toFixed(3);
+      els.totalDvDisplay.innerText = state.calc.totalDv.toFixed(3);
+      
+      const tDaysStr = state.calc.tH_days.toLocaleString(undefined, { maximumFractionDigits: 1 });
+      els.timeDisplay.innerText = tDaysStr;
+      els.totalTime.innerText = Math.round(state.calc.tH_days);
+
+      if (state.calc.isSuccess) {
+        els.statusBox.className = 'p-4 rounded-xl border bg-emerald-900/30 border-emerald-500/50 mb-2';
+        els.statusIcon.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#34d399" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>';
+        els.statusTitle.innerText = '도착 성공 궤도 (Window Open)';
+        els.statusDesc.innerText = '우주선이 도착할 때 목표 행성과 성공적으로 만납니다.';
+      } else {
+        els.statusBox.className = 'p-4 rounded-xl border bg-rose-900/30 border-rose-500/50 mb-2';
+        els.statusIcon.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#fb7185" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="15" y1="9" x2="9" y2="15"></line><line x1="9" y1="9" x2="15" y2="15"></line></svg>';
+        els.statusTitle.innerText = '도착 실패 예상 (각도 불일치)';
+        els.statusDesc.innerText = '도착 시 우주선과 목표 행성의 위치가 맞지 않습니다.';
+      }
+
+      updateProgressUI();
+    }
+
+    function updateProgressUI() {
+      els.progressBar.style.width = `${state.progress * 100}%`;
+      els.currentTime.innerText = Math.round(state.progress * state.calc.tH_days);
+      
+      if (state.playing) {
+        els.playBtn.className = 'p-3 rounded-full flex items-center justify-center transition-all bg-orange-500 hover:bg-orange-600 shadow-lg hover:shadow-orange-500/50';
+        els.iconPlay.style.display = 'none';
+        els.iconPause.style.display = 'block';
+      } else {
+        els.playBtn.className = 'p-3 rounded-full flex items-center justify-center transition-all bg-blue-600 hover:bg-blue-500 shadow-lg hover:shadow-blue-500/50';
+        els.iconPlay.style.display = 'block';
+        els.iconPause.style.display = 'none';
+      }
+    }
+
+    function drawCanvas() {
+      const canvas = els.canvas;
+      const ctx = canvas.getContext('2d');
+      const rect = els.container.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      
+      canvas.width = rect.width * dpr;
+      canvas.height = rect.height * dpr;
+      ctx.scale(dpr, dpr);
+
+      const cx = rect.width / 2;
+      const cy = rect.height / 2;
+      const maxR = Math.max(state.calc.r1, state.calc.r2);
+      
+      // 궤도가 그려지는 영역을 줄여서 UI 가림을 방지 (0.85 -> 0.70)
+      const scale = Math.min(cx, cy) * 0.70 / maxR; 
+
+      ctx.clearRect(0, 0, rect.width, rect.height);
+
+      const drawCircle = (radiusKm, color, dash = []) => {
+        ctx.beginPath();
+        ctx.strokeStyle = color;
+        ctx.setLineDash(dash);
+        ctx.lineWidth = 1;
+        ctx.arc(cx, cy, radiusKm * scale, 0, 2 * Math.PI);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      };
+
+      const drawPlanet = (x, y, color, size, text) => {
+        ctx.beginPath();
+        ctx.fillStyle = color;
+        ctx.arc(cx + x * scale, cy - y * scale, size, 0, 2 * Math.PI);
+        ctx.fill();
+        if(text) {
+          ctx.fillStyle = '#cbd5e1';
+          ctx.font = '12px sans-serif';
+          ctx.fillText(text, cx + x * scale + 8, cy - y * scale - 8);
+        }
+      };
+
+      // 태양
+      drawPlanet(0, 0, '#fbbf24', 8, '태양');
+
+      // 궤도
+      drawCircle(state.calc.r1, '#3b82f6', [4, 4]); 
+      drawCircle(state.calc.r2, '#ef4444', [4, 4]);
+
+      // 전이 궤도
+      ctx.beginPath();
+      ctx.strokeStyle = '#f97316';
+      ctx.setLineDash([2, 4]);
+      ctx.lineWidth = 1.5;
+      for (let i = 0; i <= 100; i++) {
+        let M = (i / 100) * Math.PI;
+        if (!state.calc.isOutward) M += Math.PI;
+        
+        const E = solveKepler(M, state.calc.e);
+        const r = state.calc.a * (1 - state.calc.e * Math.cos(E));
+        const nu = 2 * Math.atan(Math.sqrt((1 + state.calc.e) / (1 - state.calc.e)) * Math.tan(E / 2));
+        
+        let x = r * Math.cos(nu);
+        let y = r * Math.sin(nu);
+        
+        if (!state.calc.isOutward) { x = -x; y = -y; }
+
+        if (i === 0) ctx.moveTo(cx + x * scale, cy - y * scale);
+        else ctx.lineTo(cx + x * scale, cy - y * scale);
+      }
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // 동적 위치 계산
+      const currentTimeS = state.progress * state.calc.tH_s;
+
+      const theta1 = state.calc.w1 * currentTimeS;
+      drawPlanet(state.calc.r1 * Math.cos(theta1), state.calc.r1 * Math.sin(theta1), '#3b82f6', 5, '출발지');
+
+      const theta2 = (state.targetAngleDeg * Math.PI / 180) + state.calc.w2 * currentTimeS;
+      drawPlanet(state.calc.r2 * Math.cos(theta2), state.calc.r2 * Math.sin(theta2), '#ef4444', 5, '목표지');
+
+      let shipM = state.progress * Math.PI;
+      if (!state.calc.isOutward) shipM += Math.PI;
+
+      const shipE = solveKepler(shipM, state.calc.e);
+      const shipR = state.calc.a * (1 - state.calc.e * Math.cos(shipE));
+      const shipNu = 2 * Math.atan(Math.sqrt((1 + state.calc.e) / (1 - state.calc.e)) * Math.tan(shipE / 2));
+      
+      let shipX = shipR * Math.cos(shipNu);
+      let shipY = shipR * Math.sin(shipNu);
+      
+      if (!state.calc.isOutward) { shipX = -shipX; shipY = -shipY; }
+
+      drawPlanet(shipX, shipY, '#ffffff', 4, '우주선');
+    }
+
+    function animate(time) {
+      if (previousTime != null) {
+        const deltaTime = time - previousTime;
+        state.progress += deltaTime / 4000; 
+        
+        if (state.progress >= 1) {
+          state.progress = 1;
+          state.playing = false;
+        }
+      }
+      
+      previousTime = time;
+      updateProgressUI();
+      drawCanvas();
+
+      if (state.playing) {
+        animationFrameId = requestAnimationFrame(animate);
+      } else {
+        previousTime = null;
+      }
+    }
+
+    function togglePlay() {
+      if (state.progress >= 1) state.progress = 0;
+      
+      const wasPlaying = state.playing;
+      state.playing = !state.playing;
+      
+      if (state.playing) {
+        previousTime = performance.now();
+        animationFrameId = requestAnimationFrame(animate);
+        
+        // ▶ 실행 버튼을 누를 때마다 클라우드 데이터베이스에 설정값을 영구 저장
+        if (!wasPlaying) {
+          saveRecordToCloud();
+        }
+      } else {
+        cancelAnimationFrame(animationFrameId);
+        previousTime = null;
+      }
+      updateProgressUI();
+    }
+
+    function resetSimulation() {
+      state.playing = false;
+      state.progress = 0;
+      cancelAnimationFrame(animationFrameId);
+      previousTime = null;
+      updateProgressUI();
+      drawCanvas();
+    }
+
+    function handleStateChange() {
+      resetSimulation();
+      updateCalculations();
+      updateUI();
+      drawCanvas();
+      updateUrlParameters(); 
+      updateChart(); // 차트 업데이트 추가
+    }
+
+    function copyToClipboard(text) {
+      const tempInput = document.createElement('input');
+      tempInput.style.position = 'absolute';
+      tempInput.style.left = '-9999px';
+      tempInput.value = text;
+      document.body.appendChild(tempInput);
+      tempInput.select();
+      document.execCommand('copy');
+      document.body.removeChild(tempInput);
+    }
+
+    // --- 이벤트 리스너 ---
+    els.r1Input.addEventListener('input', (e) => {
+      state.r1_au = parseFloat(e.target.value);
+      handleStateChange();
+    });
+    els.r2Input.addEventListener('input', (e) => {
+      state.r2_au = parseFloat(e.target.value);
+      handleStateChange();
+    });
+    els.angleInput.addEventListener('input', (e) => {
+      state.targetAngleDeg = parseFloat(e.target.value);
+      handleStateChange();
+    });
+    els.applyIdealAngle.addEventListener('click', () => {
+      state.targetAngleDeg = state.calc.idealAngleDeg;
+      els.angleInput.value = state.targetAngleDeg;
+      handleStateChange();
+    });
+    els.restoreDefaultsBtn.addEventListener('click', () => {
+      state.r1_au = DEFAULT_R1;
+      state.r2_au = DEFAULT_R2;
+      state.targetAngleDeg = DEFAULT_ANGLE;
+      els.r1Input.value = DEFAULT_R1;
+      els.r2Input.value = DEFAULT_R2;
+      els.angleInput.value = DEFAULT_ANGLE;
+      handleStateChange();
+    });
+
+    els.playBtn.addEventListener('click', togglePlay);
+    els.resetBtn.addEventListener('click', resetSimulation);
+    
+    // --- 클라우드 기록 제어 버튼 이벤트 ---
+    els.exportCsvBtn.addEventListener('click', exportToGoogleSheets);
+
+    els.clearRecordsBtn.addEventListener('click', async () => {
+      const originalText = els.clearRecordsBtn.innerHTML;
+      els.clearRecordsBtn.innerText = "삭제 중...";
+      
+      if (currentUser && db) {
+        try {
+          const collRef = collection(db, 'artifacts', appId, 'users', currentUser.uid, 'sim_records');
+          const snap = await getDocs(collRef);
+          const deletePromises = [];
+          snap.forEach(docSnap => {
+            deletePromises.push(deleteDoc(docSnap.ref));
+          });
+          await Promise.all(deletePromises);
+        } catch(e) {
+          console.error("Failed to clear cloud records:", e);
+        }
+      }
+      
+      // 로컬Fallback 리셋
+      localRecords = [];
+      if(!currentUser || !db) renderTable(localRecords);
+      
+      els.clearRecordsBtn.innerText = "초기화 완료";
+      setTimeout(() => { els.clearRecordsBtn.innerHTML = originalText; }, 2000);
+    });
+
+    // --- 공유 모달 이벤트 ---
+    els.openShareBtn.addEventListener('click', () => {
+      const shareUrl = getShareUrl();
+      els.shareUrlInput.value = shareUrl;
+      els.qrCodeImg.src = `https://api.qrserver.com/v1/create-qr-code/?size=170x170&data=${encodeURIComponent(shareUrl)}`;
+      
+      if (shareUrl.includes("your-hosted-domain.com")) {
+        showToast("미리보기 샌드박스 환경입니다. 공유 링크는 GitHub Pages 등에 호스팅 후 정상 작동합니다.", "error");
+      }
+      
+      els.shareModal.classList.remove('hidden');
+      els.copyStatus.classList.add('opacity-0');
+    });
+    els.closeShareBtn.addEventListener('click', () => { els.shareModal.classList.add('hidden'); });
+    els.shareModal.addEventListener('click', (e) => {
+      if (e.target === els.shareModal) els.shareModal.classList.add('hidden');
+    });
+    els.copyLinkBtn.addEventListener('click', () => {
+      copyToClipboard(els.shareUrlInput.value);
+      els.copyStatus.classList.remove('opacity-0');
+      setTimeout(() => { els.copyStatus.classList.add('opacity-0'); }, 2000);
+    });
+
+    window.addEventListener('resize', () => {
+      drawCanvas();
+      if (dvChartInstance) dvChartInstance.resize();
+    });
+
+    // 초기 실행
+    loadParametersFromUrl();
+    updateCalculations();
+    updateUI();
+    drawCanvas();
+    updateChart(); // 초기 그래프 렌더링
+  </script>
+</body>
+</html>
